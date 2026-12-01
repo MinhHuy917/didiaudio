@@ -6,11 +6,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ImageIcon, Rotate3d } from 'lucide-react'
 import { canUseAR, canView3D, type Product3DConfig } from '@/lib/product-3d'
-import {
-  hintModelDownload,
-  mayPrefetchModel,
-  type ModelConnection,
-} from '@/lib/model-prefetch'
+import { usePrepare360 } from '@/hooks/usePrepare360'
 
 const Viewer = dynamic(
   () => import('@/components/product-3d/Product3DViewer'),
@@ -50,34 +46,7 @@ export default function ProductMediaGallery({
   const id = useId()
   const [active, setActive] = useState(0)
   const [warm, setWarm] = useState(false)
-  const opened = useRef(false)
-  useEffect(() => {
-    if (!canView3D(config)) return
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let removeHint: (() => void) | undefined
-    const start = () => {
-      // A network hint is cheap; mounting the hidden viewer here was not.
-      timer = setTimeout(() => {
-        const connection = (
-          navigator as Navigator & { connection?: ModelConnection }
-        ).connection
-        if (
-          opened.current ||
-          document.visibilityState !== 'visible' ||
-          !mayPrefetchModel(connection)
-        )
-          return
-        removeHint = hintModelDownload(config.modelUrl)
-      }, 3000)
-    }
-    if (document.readyState === 'complete') start()
-    else window.addEventListener('load', start, { once: true })
-    return () => {
-      window.removeEventListener('load', start)
-      if (timer !== undefined) clearTimeout(timer)
-      removeHint?.()
-    }
-  }, [config])
+  const { ref: prepareRef, prepared } = usePrepare360(canView3D(config))
   const start = useRef<{ x: number; y: number } | null>(null)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
   const stripRef = useRef<HTMLDivElement>(null)
@@ -120,7 +89,6 @@ export default function ProductMediaGallery({
   function select(next: number, focus = false) {
     const selected = (next + slides.length) % slides.length
     if (slides[selected]?.type === 'interactive') {
-      opened.current = true
       setWarm(true)
     }
     setActive(selected)
@@ -137,6 +105,7 @@ export default function ProductMediaGallery({
     item.type === 'interactive' ? '360° · Tương tác' : `Ảnh ${item.photo + 1}`
   return (
     <section
+      ref={prepareRef}
       aria-label={`Gallery ${name}`}
       className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-white/[0.05] to-black/40 text-white"
     >
@@ -239,7 +208,7 @@ export default function ProductMediaGallery({
         role="tabpanel"
         aria-labelledby={`${id}-tab-${index}`}
         tabIndex={0}
-        className="order-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-300"
+        className="relative order-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-300"
       >
         {slide.type === 'photo' && (
           <div
@@ -277,7 +246,7 @@ export default function ProductMediaGallery({
             </span>
           </div>
         )}
-        {slide.type === 'interactive' && !warm && (
+        {slide.type === 'interactive' && !warm && !prepared && (
           <div className="flex aspect-square items-center justify-center p-5">
             <button
               type="button"
@@ -288,9 +257,16 @@ export default function ProductMediaGallery({
             </button>
           </div>
         )}
-        {interactive && warm && (
+        {interactive && (warm || prepared) && (
           <div
-            hidden={slide.type !== 'interactive'}
+            className={
+              slide.type !== 'interactive'
+                ? 'pointer-events-none absolute inset-0 opacity-0'
+                : undefined
+            }
+            ref={(node) => {
+              node?.toggleAttribute('inert', slide.type !== 'interactive')
+            }}
             aria-hidden={slide.type !== 'interactive'}
           >
             <Viewer

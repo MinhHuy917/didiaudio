@@ -41,11 +41,14 @@ const product = '/products/loa-jbl-partyBox-stage-320'
         const first = gallery.getByRole('tab', { name: 'Ảnh 1', exact: true })
         assert.equal(await first.getAttribute('aria-selected'), 'true')
         assert.equal(await gallery.getByRole('tab').count(), 13)
-        assert.equal(await gallery.locator('model-viewer').count(), 0)
-        assert.equal(
-          await page.evaluate(() => !!customElements.get('model-viewer')),
-          false,
+        // The viewer now prepares before selecting the 360 slide.
+        await gallery.scrollIntoViewIfNeeded()
+        await page.waitForFunction(
+          () => document.querySelector('model-viewer')?.loaded,
+          undefined,
+          { timeout: 60000 },
         )
+        assert.equal(await gallery.locator('[inert] model-viewer').count(), 1)
         assert.equal(await page.locator('h1').count(), 1)
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth),
@@ -134,7 +137,9 @@ const product = '/products/loa-jbl-partyBox-stage-320'
         )
         await gallery.screenshot({ path: output + '/' + tag + '-360.png' })
         await page.keyboard.press('Escape')
-        await page.locator('model-viewer').waitFor({ state: 'hidden' })
+        await page.waitForFunction(
+          () => !!document.querySelector('model-viewer')?.closest('[inert]'),
+        )
         assert.equal(
           models.length,
           loadedModelRequests,
@@ -177,7 +182,7 @@ const product = '/products/loa-jbl-partyBox-stage-320'
         console.log(
           'PASS',
           tag,
-          'photo first, interactive second, no startup renderer, on-demand initialization, retained viewer, AR state, reduced motion, controls, keyboard/focus, links, overflow and runtime errors',
+          'photo first, interactive second, automatic preparation before selection, retained viewer, AR state, reduced motion, controls, keyboard/focus, links, overflow and runtime errors',
         )
         await context.close()
       }
@@ -313,7 +318,9 @@ const product = '/products/loa-jbl-partyBox-stage-320'
       { timeout: 60000 },
     )
     await broken.getByRole('tab', { name: 'Ảnh 1', exact: true }).click()
-    await broken.locator('model-viewer').waitFor({ state: 'hidden' })
+    await broken.waitForFunction(
+      () => !!document.querySelector('model-viewer')?.closest('[inert]'),
+    )
     console.log('PASS missing model, retry and photo fallback')
     await failure.close()
     const noGL = await browser.newContext({

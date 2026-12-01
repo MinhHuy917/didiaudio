@@ -1,5 +1,4 @@
 import Product3D from '@/components/product-3d/Product3D'
-import { RentalOffer } from '@/components/RentalOffer'
 import type { Product3DConfig } from '@/lib/product-3d'
 import { HomeSection } from '@/components/HomeSection'
 
@@ -14,7 +13,7 @@ export function HomeRentalPreview({
     <HomeSection
       tone="product"
       width="narrow"
-      id="products"
+      id="speaker-360"
       aria-labelledby="rental-preview-title"
     >
       <h2
@@ -31,7 +30,6 @@ export function HomeRentalPreview({
           preview
         />
       </div>
-      <RentalOffer product={product} />
     </HomeSection>
   )
 }

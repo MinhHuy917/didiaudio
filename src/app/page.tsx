@@ -6,6 +6,8 @@ import { getProductGallery } from '@/lib/product-gallery'
 import { product3D } from '@/data/product-3d'
 import { RentalProcess } from '@/components/RentalProcess'
 import { HomeRentalPreview } from '@/components/HomeRentalPreview'
+import { RentalOffer } from '@/components/RentalOffer'
+import { HomeSection } from '@/components/HomeSection'
 import { HomeResources, HomeExplore } from '@/components/HomeQuickLinks'
 
 const AboutSection = dynamic(() => import('@/components/AboutSection'))
@@ -33,22 +35,26 @@ export default async function Home() {
         speaker={
           featured
             ? {
-              name: featured.name,
-              image: featured.image,
-              images: getProductGallery(featured),
-            }
+                name: featured.name,
+                image: featured.image,
+                images: getProductGallery(featured),
+              }
             : undefined
         }
       />
       <ProductPhotos />
 
-
       {featured && (
-        <HomeRentalPreview product={featured} model={product3D[featured.id]} />
+        <HomeSection tone="product" width="narrow" id="products">
+          <RentalOffer product={featured} />
+        </HomeSection>
       )}
 
       <RentalProcess />
       <HomeResources />
+      {featured && (
+        <HomeRentalPreview product={featured} model={product3D[featured.id]} />
+      )}
       <HomeExplore
         articles={articles.map(({ slug, title }) => ({ slug, title }))}
       />

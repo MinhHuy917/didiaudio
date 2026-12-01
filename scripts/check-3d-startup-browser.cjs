@@ -4,7 +4,8 @@ const assert = require('node:assert/strict'),
   fs = require('node:fs')
 const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:4192'
 const output = process.env.TEST_OUTPUT || '/tmp/didi-3d-startup'
-const gated = process.env.EXPECT_GATED !== '0'
+// EXPECT_GATED=1 is only for comparing the legacy click-to-load baseline.
+const gated = process.env.EXPECT_GATED === '1'
 ;(async () => {
   fs.mkdirSync(output, { recursive: true })
   const browser = await chromium.launch({

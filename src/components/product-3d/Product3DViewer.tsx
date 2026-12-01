@@ -1,6 +1,7 @@
 'use client'
 
 import { createElement, useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import type { ModelViewerElement } from '@google/model-viewer'
 import { Maximize, Minimize, Minus, Plus, Rotate3d, X } from 'lucide-react'
 import { ARButton } from './ARButton'
@@ -12,6 +13,8 @@ function loadEngine() {
   return (engine ??= import('@google/model-viewer')
     .then((module) => {
       module.ModelViewerElement.modelCacheSize = 0
+      module.ModelViewerElement.meshoptDecoderLocation =
+        '/models/decoders/meshopt-1.2.0.js'
       return module
     })
     .catch((error) => {
@@ -257,12 +260,21 @@ function ViewerSession({
         }}
       >
         {!loaded && !error && (
-          <p
-            role="status"
-            className={`animate-pulse text-sm text-gray-300 motion-reduce:animate-none ${embedded ? 'absolute inset-0 z-10 flex items-center justify-center bg-black/70' : ''}`}
-          >
-            Đang tải mô hình…
-          </p>
+          <div className="pointer-events-none absolute inset-0 z-10">
+            <Image
+              src={config.posterUrl || image}
+              alt={name}
+              fill
+              sizes="(min-width: 1024px) 576px, calc(100vw - 32px)"
+              className="object-contain p-4"
+            />
+            <p
+              role="status"
+              className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-2 text-xs text-gray-200"
+            >
+              Đang chuẩn bị góc xoay…
+            </p>
+          </div>
         )}
         {error ? (
           <div
